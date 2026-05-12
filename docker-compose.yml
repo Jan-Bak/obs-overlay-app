@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: obs_overlay_postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-obs_app}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - obs_overlay_network
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: obs_backend
+    ports:
+      - '3001:3001'
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-obs_app}
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # Mount source code - aby vidział zmiany
+      - ./apps/backend/src:/app/apps/backend/src
+      - ./packages:/app/packages
+      # Ale nie montouj node_modules
+      - /app/node_modules
+      - /app/apps/backend/node_modules
+    networks:
+      - obs_overlay_network
+    command: pnpm --filter backend start:dev
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: obs_frontend
+    ports:
+      - '3000:3000'
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NODE_ENV: development
+    depends_on:
+      - backend
+    volumes:
+      # Mount source code - aby widział zmiany
+      - ./apps/frontend/src:/app/apps/frontend/src
+      - ./apps/frontend/app:/app/apps/frontend/app
+      - ./packages:/app/packages
+      # Ale nie montouj node_modules
+      - /app/node_modules
+      - /app/apps/frontend/node_modules
+    networks:
+      - obs_overlay_network
+    command: pnpm --filter frontend dev
+
+volumes:
+  postgres_data:
+
+networks:
+  obs_overlay_network:
+    driver: bridge

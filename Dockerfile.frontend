@@ -1,0 +1,32 @@
+# Development stage
+FROM node:26-alpine AS development
+
+WORKDIR /app
+
+# Zainstaluj pnpm
+RUN npm install -g pnpm
+
+# Skopiuj workspace config
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+
+# Skopiuj frontend package.json
+COPY apps/frontend/package.json apps/frontend/
+
+# Skopiuj packages
+COPY packages/types/package.json packages/types/
+COPY packages/shared/package.json packages/shared/
+
+# ← DODAJ TSCONFIG
+COPY tsconfig.base.json ./
+
+# Zainstaluj dependencies
+RUN pnpm install --frozen-lockfile
+
+# Skopiuj cały kod
+COPY apps/frontend apps/frontend/
+COPY packages packages/
+
+EXPOSE 3000
+
+# Live reload mode
+CMD ["pnpm", "--filter", "frontend", "dev"]

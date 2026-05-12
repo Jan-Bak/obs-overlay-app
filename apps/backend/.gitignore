@@ -6,3 +6,5 @@ node_modules
 *.log
 coverage
 .eslintcache
+
+/src/generated/prisma
