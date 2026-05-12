@@ -1,0 +1,10 @@
+node_modules/
+.pnpm-store/
+pnpm-lock.yaml
+dist/
+.next/
+.env
+.env.local
+.DS_Store
+*.log
+coverage/
